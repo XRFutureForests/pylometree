@@ -15,8 +15,8 @@ def read_csv(
     filepath: str | Path,
     dbh_col: str = "dbh",
     height_col: str = "height",
-    species_col: Optional[str] = "species",
-    plot_area: Optional[float] = None,
+    species_col: str | None = "species",
+    plot_area: float | None = None,
     **extra_cols,
 ) -> Stand:
     """Read a CSV file into a :class:`~pylometree.data.Stand`.

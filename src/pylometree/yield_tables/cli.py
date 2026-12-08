@@ -15,7 +15,6 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from typing import List, Optional
 
 from pylometree.yield_tables.providers import (
     YieldProvider,
@@ -23,13 +22,13 @@ from pylometree.yield_tables.providers import (
     get_available_providers,
     get_provider_by_name,
 )
-from pylometree.yield_tables.species import SpeciesMapping, load_species_mapping
+from pylometree.yield_tables.species import load_species_mapping
 from pylometree.yield_tables.store import StoreManifest
 
 logger = logging.getLogger(__name__)
 
 
-def main(argv: Optional[List[str]] = None) -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="pylometree-ingest",
         description="Ingest yield tables from external providers into the local store.",
@@ -166,7 +165,7 @@ def _list_providers() -> None:
     print(f"  {len(available)} / {len(get_all_providers())} providers available")
 
 
-def _select_providers(names: Optional[List[str]]) -> List[YieldProvider]:
+def _select_providers(names: list[str] | None) -> list[YieldProvider]:
     if names:
         providers = []
         for name in names:

@@ -18,12 +18,10 @@ Example:
 
 from __future__ import annotations
 
-from typing import Union
 
 import pint
 from numpy import ndarray
 from pandas import DataFrame, Series
-from scipy import stats
 
 # Initialize Pint registry
 _unit_registry = pint.UnitRegistry()
@@ -48,7 +46,7 @@ def _get_unit(unit_str: str) -> pint.Quantity:
 
 
 def set_units(
-    value: Union[float, int, ndarray, Series], unit_str: str | None = None
+    value: float | int | ndarray | Series, unit_str: str | None = None
 ) -> pint.Quantity:
     """Attach units to a numeric value or array.
 
@@ -73,10 +71,10 @@ def set_units(
 
 
 def convert_units(
-    value: Union[float, int, ndarray, Series, pint.Quantity],
+    value: float | int | ndarray | Series | pint.Quantity,
     from_unit: str | None = None,
     to_unit: str | None = None,
-) -> Union[float, int, ndarray, Series, pint.Quantity]:
+) -> float | int | ndarray | Series | pint.Quantity:
     """Convert a value from one unit to another.
 
     Args:
@@ -128,7 +126,7 @@ def strip_units(value: pint.Quantity) -> float:
 
 
 def ensure_units(
-    value: Union[float, int, ndarray, Series, pint.Quantity],
+    value: float | int | ndarray | Series | pint.Quantity,
     expected_unit: str,
 ) -> pint.Quantity:
     """Ensure a value has the expected units, converting if necessary.
@@ -379,8 +377,8 @@ def convert_dataframe_units(
 
 
 def calculate_density(
-    mass: Union[float, int, ndarray, Series, pint.Quantity],
-    volume: Union[float, int, ndarray, Series, pint.Quantity],
+    mass: float | int | ndarray | Series | pint.Quantity,
+    volume: float | int | ndarray | Series | pint.Quantity,
     mass_unit: str = "kg",
     volume_unit: str = "m^3",
 ) -> pint.Quantity:
@@ -408,10 +406,10 @@ def calculate_density(
 
 
 def calculate_specificGravity(
-    density: Union[float, int, ndarray, Series, pint.Quantity],
+    density: float | int | ndarray | Series | pint.Quantity,
     reference_density: float = 1000,  # Water at 4°C in kg/m^3
     density_unit: str = "kg/m^3",
-) -> Union[float, ndarray]:
+) -> float | ndarray:
     """Calculate specific gravity (dimensionless density relative to water).
 
     Args:

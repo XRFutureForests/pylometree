@@ -16,15 +16,12 @@ Design principles
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
+from collections.abc import Callable
 
-import numpy as np
 
-from pylometree.taxonomy import Taxa, Taxon
-from pylometree.units import Units
+from pylometree.taxonomy import Taxon
 
 # ---------------------------------------------------------------------------
 # ModelEntry
@@ -80,7 +77,7 @@ class ModelEntry:
     taxa: list[Taxon] = field(default_factory=list)
     region: list[str] = field(default_factory=list)
     reference: str = ""
-    pub_year: Optional[int] = None
+    pub_year: int | None = None
     units: dict[str, str] = field(default_factory=dict)
     notes: str = ""
 
@@ -193,12 +190,12 @@ class ModelRegistry:
     def query(
         self,
         *,
-        model_type: Optional[str] = None,
-        species: Optional[str] = None,
-        taxa: Optional[Taxon] = None,
-        region: Optional[str] = None,
-        response: Optional[str] = None,
-        pub_year_min: Optional[int] = None,
+        model_type: str | None = None,
+        species: str | None = None,
+        taxa: Taxon | None = None,
+        region: str | None = None,
+        response: str | None = None,
+        pub_year_min: int | None = None,
     ) -> list[ModelEntry]:
         """Filter registry entries.
 

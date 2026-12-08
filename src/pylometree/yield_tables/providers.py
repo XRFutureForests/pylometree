@@ -16,7 +16,8 @@ import subprocess
 import tempfile
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any
+from collections.abc import Iterable
 
 import numpy as np
 import pandas as pd
@@ -41,13 +42,13 @@ _NUMBER_RE = re.compile(r"-?\d+(?:[.,]\d+)?")
 _NUMERIC_CELL_RE = re.compile(r"^-?\d+(?:[.,]\d+)?$")
 
 
-def _cell_number(value: Any) -> Optional[float]:
+def _cell_number(value: Any) -> float | None:
     """Parse a cell as a single number, accepting a decimal comma."""
     text = str(value).strip().replace(",", ".")
     return float(text) if _NUMERIC_CELL_RE.match(text) else None
 
 
-def _cell_numbers(value: Any) -> List[float]:
+def _cell_numbers(value: Any) -> list[float]:
     """Every number in a cell, for columns tabula merged (e.g. "20 12.5")."""
     return [float(m.replace(",", ".")) for m in _NUMBER_RE.findall(str(value))]
 
@@ -64,7 +65,7 @@ def _normalize_label(value: Any) -> str:
 
 def _compose_header(
     df: "pd.DataFrame", max_header_rows: int = 3
-) -> tuple["pd.DataFrame", List[str]]:
+) -> tuple["pd.DataFrame", list[str]]:
     """Fold leading header rows into the column labels.
 
     Returns the data-only frame and one composed label per column. A row counts
@@ -90,7 +91,7 @@ def _compose_header(
     return df.iloc[first_data_row:].reset_index(drop=True), cleaned
 
 
-def _find_label(labels: List[str], *needles: str) -> Optional[int]:
+def _find_label(labels: list[str], *needles: str) -> int | None:
     """Index of the first label containing every needle, or None."""
     for i, label in enumerate(labels):
         if all(n in label for n in needles):
@@ -116,8 +117,8 @@ class YieldProvider(ABC):
     @abstractmethod
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         """Yield normalized table records from this source.
 
@@ -173,7 +174,7 @@ def _get_bundled_r_script(name: str) -> Path:
     return ref  # type: ignore[return-value]
 
 
-def _ensure_mapping(mapping: Optional[SpeciesMapping]) -> SpeciesMapping:
+def _ensure_mapping(mapping: SpeciesMapping | None) -> SpeciesMapping:
     """Return the given mapping or load the bundled default."""
     if mapping is not None:
         return mapping
@@ -393,14 +394,14 @@ def _parse_carbon_et_xlsx(
 def _build_xlsx_record(
     df: pd.DataFrame,
     age_col: str,
-    height_col: Optional[str],
-    dbh_col: Optional[str],
-    vol_col: Optional[str],
+    height_col: str | None,
+    dbh_col: str | None,
+    vol_col: str | None,
     species_latin: str,
     site_index: float,
     sheet_name: str,
     species_map: SpeciesMapping,
-) -> Optional[YieldTableRecord]:
+) -> YieldTableRecord | None:
     """Build a YieldTableRecord from a single XLSX table block."""
     ages = df[age_col].tolist()
     heights = df[height_col].tolist() if height_col else [0.0] * len(ages)
@@ -496,9 +497,9 @@ def _parse_forest_yield_pdf(
 
 def _try_parse_fc_table(
     df: pd.DataFrame,
-    fc_species: Dict[str, str],
+    fc_species: dict[str, str],
     species_map: SpeciesMapping,
-) -> Optional[YieldTableRecord]:
+) -> YieldTableRecord | None:
     """Attempt to parse a single extracted table from FC Booklet 48."""
     age_col = None
     for candidate in ["age", "age (years)", "years"]:
@@ -626,8 +627,8 @@ def _parse_pryor_pdf(
         age_holds_height = "height" in labels[age_col]
         height_col = None if age_holds_height else _find_label(labels, "height")
 
-        blocks: List[Dict[str, List[float]]] = []
-        current: Optional[Dict[str, List[float]]] = None
+        blocks: list[dict[str, list[float]]] = []
+        current: dict[str, list[float]] | None = None
         for _, row in data.iterrows():
             age_values = _cell_numbers(row.iloc[age_col])
             dbh = _cell_number(row.iloc[dbh_col])
@@ -1079,7 +1080,7 @@ def _parse_forstpraxis_pdf(
                 yield record
 
 
-def _identify_forstpraxis_species(df: pd.DataFrame) -> Optional[str]:
+def _identify_forstpraxis_species(df: pd.DataFrame) -> str | None:
     """Try to identify the species from a Forstpraxis table by scanning
     column names and cell values for German species names."""
     # Check column names first
@@ -1101,14 +1102,14 @@ def _identify_forstpraxis_species(df: pd.DataFrame) -> Optional[str]:
 def _build_forstpraxis_record(
     df: pd.DataFrame,
     age_col: str,
-    height_col: Optional[str],
-    dbh_col: Optional[str],
-    vol_col: Optional[str],
+    height_col: str | None,
+    dbh_col: str | None,
+    vol_col: str | None,
     species_latin: str,
     common_name: str,
     std_name: str,
     site_index: float,
-) -> Optional[YieldTableRecord]:
+) -> YieldTableRecord | None:
     """Build a YieldTableRecord from a Forstpraxis table block."""
     ages = df[age_col].tolist()
     heights = (
@@ -1168,9 +1169,9 @@ _MODEL_TYPES = {
 
 
 def _evaluate_parametric_model(
-    model_def: Dict[str, Any],
+    model_def: dict[str, Any],
     species_map: SpeciesMapping,
-) -> Optional[YieldTableRecord]:
+) -> YieldTableRecord | None:
     """Evaluate a parametric growth model on an age grid."""
     latin = model_def.get("species_latin", "")
     if not latin:
@@ -1243,8 +1244,8 @@ class ForestElementsProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         r_script = _get_bundled_r_script("extract_forest_elements.R")
         if not Path(str(r_script)).exists():
@@ -1272,8 +1273,8 @@ class EtNwfvaProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         r_script = _get_bundled_r_script("extract_et_nwfva.R")
         if not Path(str(r_script)).exists():
@@ -1305,8 +1306,8 @@ class CarbonEtXlsxProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         xlsx_path = Path(config.get("xlsx_path", ""))
@@ -1336,8 +1337,8 @@ class ForestYieldPdfProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         pdf_path = Path(config.get("pdf_path", ""))
@@ -1366,8 +1367,8 @@ class PryorPdfProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         pdf_path = Path(config.get("pdf_path", ""))
@@ -1396,8 +1397,8 @@ class NovaScotiaPdfProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         pdf_path = Path(config.get("pdf_path", ""))
@@ -1426,8 +1427,8 @@ class UsdaStockingPdfProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         pdf_path = Path(config.get("pdf_path", ""))
@@ -1461,8 +1462,8 @@ class ForItProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         r_script = _get_bundled_r_script("extract_forit.R")
         if not Path(str(r_script)).exists():
@@ -1499,8 +1500,8 @@ class ForstpraxisPdfProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         pdf_path = Path(config.get("pdf_path", ""))
@@ -1534,8 +1535,8 @@ class ParametricModelProvider(YieldProvider):
 
     def iter_tables(
         self,
-        species_mapping: Optional[SpeciesMapping] = None,
-        config: Optional[Dict[str, Any]] = None,
+        species_mapping: SpeciesMapping | None = None,
+        config: dict[str, Any] | None = None,
     ) -> Iterable[YieldTableRecord]:
         config = config or {}
         models_dir = Path(config.get("models_dir", ""))
@@ -1562,7 +1563,7 @@ class ParametricModelProvider(YieldProvider):
 # ---------------------------------------------------------------------------
 
 
-ALL_PROVIDERS: List[YieldProvider] = [
+ALL_PROVIDERS: list[YieldProvider] = [
     ForestElementsProvider(),
     EtNwfvaProvider(),
     CarbonEtXlsxProvider(),
@@ -1576,17 +1577,17 @@ ALL_PROVIDERS: List[YieldProvider] = [
 ]
 
 
-def get_all_providers() -> List[YieldProvider]:
+def get_all_providers() -> list[YieldProvider]:
     """Return all registered providers."""
     return list(ALL_PROVIDERS)
 
 
-def get_available_providers() -> List[YieldProvider]:
+def get_available_providers() -> list[YieldProvider]:
     """Return only providers whose dependencies are met."""
     return [p for p in ALL_PROVIDERS if p.available()]
 
 
-def get_provider_by_name(name: str) -> Optional[YieldProvider]:
+def get_provider_by_name(name: str) -> YieldProvider | None:
     """Look up a provider by its short name."""
     for p in ALL_PROVIDERS:
         if p.name == name:
