@@ -1,9 +1,7 @@
 """Normalized yield table record for CSV export."""
 
-import csv
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
 
 import pandas as pd
 
@@ -25,10 +23,10 @@ class YieldTableRecord:
     site_index: float
     source: str
     table_id: str
-    ages: List[float]
-    heights: List[float]
-    dbhs: List[float]
-    volumes: List[float] = field(default_factory=list)
+    ages: list[float]
+    heights: list[float]
+    dbhs: list[float]
+    volumes: list[float] = field(default_factory=list)
 
     def filename(self) -> str:
         """Generate a canonical filename for this table."""
@@ -84,9 +82,9 @@ class YieldTableRecord:
             volumes=df["volume"].tolist() if "volume" in df.columns else [],
         )
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Basic quality checks. Returns list of issues (empty = OK)."""
-        issues: List[str] = []
+        issues: list[str] = []
         if not self.standardized_name:
             issues.append("empty standardized_name (species not in mapping)")
         if len(self.ages) < 2:
