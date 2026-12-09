@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ModelEntry` carries the fitted DBH range as `d_min` / `d_max` (cm, `None` where the
+  source reports none) with `in_range(dsob)`; validated on construction. The Forrester
+  leaf-area entries no longer duplicate the range in `parameters`.
 - Development setup is a conda env: `environment.yml` (conda-forge) replaces `uv.lock`.
   `pip install pylometree` for users is unchanged.
 
