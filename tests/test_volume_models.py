@@ -101,20 +101,27 @@ class TestChapmanRichards:
         assert np.isnan(age)
 
 
-class TestSpeciesParams:
-    def test_all_five_species_present(self):
-        expected = {
-            "Picea abies",
-            "Pinus sylvestris",
-            "Fagus sylvatica",
-            "Quercus petraea",
-            "Quercus robur",
-        }
-        assert set(volume.CR_SPECIES_PARAMS.keys()) == expected
+class TestPretzsch2025:
+    def test_spruce_hand_worked(self):
+        # A = 24.48 ln30 - 5.63 ln500 = 48.273; u = (25/48.273)^(1/1.42) = 0.6291
+        # age = ln(1 - u) / -0.02 = 49.6 (the paper, with unrounded c: "about 52")
+        age = volume.age_from_height_pretzsch2025(25.0, "Picea abies", si=30, sdi=500)
+        assert age == pytest.approx(49.6, abs=0.1)
 
-    def test_params_complete(self):
-        for sp, params in volume.CR_SPECIES_PARAMS.items():
-            assert {"hmax", "k", "c"} <= set(params.keys()), sp
-            assert params["hmax"] > 0
-            assert params["k"] > 0
-            assert params["c"] > 0
+    def test_oak_hand_worked(self):
+        # A = 15.73 ln28 - 0.99 ln500 = 46.264; u = (20/46.264)^(1/0.99) = 0.4286
+        # age = ln(1 - u) / -0.009 = 62.2
+        age = volume.age_from_height_pretzsch2025(20.0, "Quercus robur", si=28, sdi=500)
+        assert age == pytest.approx(62.2, abs=0.1)
+
+    @pytest.mark.parametrize("species", volume.PRETZSCH2025_PARAMS)
+    def test_round_trip(self, species):
+        h = volume.height_from_age_pretzsch2025(60.0, species, si=30, sdi=500)
+        age = volume.age_from_height_pretzsch2025(h, species, si=30, sdi=500)
+        assert age == pytest.approx(60.0)
+
+    def test_nan_above_asymptote(self):
+        assert np.isnan(
+            volume.age_from_height_pretzsch2025(60.0, "Picea abies", si=30, sdi=500)
+        )
+

@@ -4,7 +4,7 @@ Zianis 2005 rows are transcribed from Appendix A of Silva Fennica Monographs 4
 (eq. no -> a, b, c, fitted D range cm).  Chave 2014 and Jucker 2017 use the
 equation printed in the paper.  Not covered, because no source text is in the
 literature collection: Forrester 2017 Table A.5 (a Mendeley dataset), Laskar
-2020, Pretzsch 2025 Chapman-Richards parameters, the generic Chapman-Richards.
+2020, the generic Chapman-Richards.  Pretzsch 2025 is in test_volume_models.py.
 """
 
 import math

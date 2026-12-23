@@ -54,16 +54,17 @@ entry; the conifer pool stands in for it).
 
 ### Height–Age (Growth Curves)
 
-Pretzsch et al. (2025) Chapman-Richards height–age models for temperate European species.  
-Equation form: **H = h_max · (1 − exp(−k·t))^c**
+Pretzsch et al. (2025) Eq. 3, `H = (a·ln SI + b·ln SDI)·(1 − exp(c·age))^d`, with site index SI (m at
+age 100) and stand density index SDI. Fitted on pre-dominant and dominant trees. `c` is rounded in the
+paper, so ages can be several percent off; the inverse is `age_from_height_pretzsch2025`.
 
-| Model ID | Species | h_max (m) | k | c |
-|---|---|---|---|---|
-| `pretzsch2025_picea_abies_height_age` | *Picea abies* | 48.0 | 0.028 | 1.30 |
-| `pretzsch2025_pinus_sylvestris_height_age` | *Pinus sylvestris* | 38.0 | 0.030 | 1.10 |
-| `pretzsch2025_fagus_sylvatica_height_age` | *Fagus sylvatica* | 42.0 | 0.024 | 1.20 |
-| `pretzsch2025_quercus_petraea_height_age` | *Quercus petraea* | 36.0 | 0.020 | 1.15 |
-| `pretzsch2025_quercus_robur_height_age` | *Quercus robur* | 34.0 | 0.019 | 1.10 |
+| `model_id` | Species | a | b | c | d |
+|---|---|---|---|---|---|
+| `pretzsch2025_picea_abies_height_age` | *Picea abies* | 24.48 | −5.63 | −0.02 | 1.42 |
+| `pretzsch2025_pinus_sylvestris_height_age` | *Pinus sylvestris* | 23.91 | −6.22 | −0.02 | 1.17 |
+| `pretzsch2025_fagus_sylvatica_height_age` | *Fagus sylvatica* | 15.81 | −1.95 | −0.02 | 1.15 |
+| `pretzsch2025_quercus_petraea_height_age` | *Quercus petraea* | 15.73 | −0.99 | −0.009 | 0.99 |
+| `pretzsch2025_quercus_robur_height_age` | *Quercus robur* | 15.73 | −0.99 | −0.009 | 0.99 |
 
 > Reference: Pretzsch H et al. (2025) "Estimating tree age from height using the extended Chapman-Richards function." *Trees*. doi:10.1007/s00468-025-02692-0
 
