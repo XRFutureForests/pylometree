@@ -72,6 +72,8 @@ Height–diameter equation forms. Every function has the signature
 | `volume_to_agb(volume_m3, wood_density, bef=1.0)` | AGB = V · ρ (kg/m³) · BEF |
 | `height_from_age_cr(age, hmax, k, c, si_correction=0.0)` | Chapman-Richards height from age |
 | `age_from_height_cr(hst, hmax, k, c, si_correction=0.0)` | Inverse: age from height |
+| `height_from_age_pretzsch2025(age, species, si, sdi)` | Pretzsch 2025 Eq. 3, site index and stand density |
+| `age_from_height_pretzsch2025(hst, species, si, sdi)` | Its inverse, Eq. 4 |
 
 ---
 

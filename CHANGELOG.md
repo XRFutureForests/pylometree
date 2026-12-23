@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the `pretzsch2025_*_height_age` entries now compute Pretzsch et al. (2025)
+  Eq. 3 and need `si` and `sdi`; `age_from_height_pretzsch2025` is the inverse.
+  `CR_SPECIES_PARAMS` is removed: its values were not from the paper (a 25 m spruce gave
+  33 years, the paper about 52), so ages computed with 0.4.0 or earlier should be recomputed.
 - `ModelEntry` carries the fitted DBH range as `d_min` / `d_max` (cm, `None` where the
   source reports none) with `in_range(dsob)`; validated on construction. The Forrester
   leaf-area entries no longer duplicate the range in `parameters`.

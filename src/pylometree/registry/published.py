@@ -25,7 +25,7 @@ from pylometree.models.hd import (
     power_law,
 )
 from pylometree.models.volume import (
-    height_from_age_cr,
+    height_from_age_pretzsch2025,
     volume_form_factor,
     volume_power_law,
 )
@@ -163,38 +163,38 @@ registry.register(
 )
 
 # ---------------------------------------------------------------------------
-# Height-age (Chapman-Richards) – Pretzsch et al. 2025 European species
+# Height-age with site index and stand density – Pretzsch et al. 2025
 # ---------------------------------------------------------------------------
 
-from pylometree.models.volume import CR_SPECIES_PARAMS
+from pylometree.models.volume import PRETZSCH2025_PARAMS
 
 
-def _make_height_age_fn(pars: dict[str, float]):
+def _make_height_age_fn(species: str):
     """Factory to avoid closure-capture issues in the loop below."""
-    return lambda age, **_: height_from_age_cr(age, **pars)
+    return lambda age, si, sdi: height_from_age_pretzsch2025(age, species, si, sdi)
 
 
-for _sp, _pars in CR_SPECIES_PARAMS.items():
+for _sp, _pars in PRETZSCH2025_PARAMS.items():
     _sp_safe = _sp.lower().replace(" ", "_")
     registry.register(
         ModelEntry(
             model_id=f"pretzsch2025_{_sp_safe}_height_age",
             model_type="height_age",
-            equation_form="H = hmax·(1 - exp(-k·t))^c",
+            equation_form="H = (a·ln(SI) + b·ln(SDI))·(1 - exp(c·t))^d",
             response="hst",
-            covariates=["age"],
+            covariates=["age", "si", "sdi"],
             parameters=_pars,
-            fn=_make_height_age_fn(_pars),
+            fn=_make_height_age_fn(_sp),
             species=[_sp],
             region=["temperate_europe"],
             reference=(
-                "Pretzsch H et al. (2025) Estimating tree age from height "
-                "using the extended Chapman-Richards function.  Trees. "
+                "Pretzsch H, Toraño Caicoya A, del Río M (2025) Estimating tree age "
+                "depending on tree height. Trees 39:113. "
                 "doi:10.1007/s00468-025-02692-0"
             ),
             pub_year=2025,
-            units={"hst": "m", "age": "years"},
-            notes="Medium site index; ignores stand-density interaction.",
+            units={"hst": "m", "age": "years", "si": "m at age 100", "sdi": "trees/ha"},
+            notes="Table 3 as printed (c rounded); pre-dominant and dominant trees.",
         )
     )
 
