@@ -94,9 +94,11 @@ tree.estimate_agb(registry.get("smith2024_teak_agb"))
 ## Back-transformation bias
 
 Many biomass equations are fitted on log(AGB) and incur bias when
-back-transformed. `pylometree` applies the Sprugel (1983) correction
-`CF = exp(MSE/2)` automatically for models whose `ModelEntry` declares it;
-no action needed from the caller.
+back-transformed. Nothing is corrected at call time: where a built-in equation
+has a correction, it is already part of its coefficients (Forrester, Jucker,
+Musa). For your own log-space fits use
+`pylometree.models.biomass.log_correction_factor` — Sprugel (1983),
+`CF = exp(MSE/2)`.
 
 ## Validating on your data
 

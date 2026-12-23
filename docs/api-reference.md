@@ -36,12 +36,16 @@ Height–diameter equation forms. Every function has the signature
 
 | Function | Purpose |
 |---|---|
-| `power_law_m1(D, a, b)` | AGB = a * D^b |
-| `power_law_m2(D, H, a, b, c)` | AGB = a * D^b * H^c |
-| `power_law_m3(D, H, rho, a, b, c, d)` | AGB = a * D^b * H^c * rho^d |
-| `power_law_m4(DH2rho, a, b)` | AGB = a * (D²Hρ)^b |
+| `m1_dbh(dsob, a, b)` | AGB = a · D^b |
+| `m2_height(hst, a, b)` | AGB = a · H^b |
+| `m3_d2h(dsob, hst, a, b)` | AGB = a · (D²H)^b |
+| `m4_dbh_height(dsob, hst, a, b, c)` | AGB = a · D^b · H^c |
+| `m5_rho_d2h(dsob, hst, rho, a, b)` | AGB = a · (ρD²H)^b |
 | `chave2014(dsob, hst, rho)` | Chave et al. 2014 pantropical AGB (kg) |
-| `musa_nsur(D, H)` | Non-Seemingly Unrelated Regression for *Musa balbisiana* |
+| `musa_agb(dsob, hst)` | Total AGB of *Musa balbisiana* (kg); also `musa_leaf_biomass`, `musa_pseudostem_biomass`, `musa_corm_biomass` |
+| `musa_total_biomass_nsur(dsob)` | Additive NSUR total biomass, *Musa balbisiana* |
+| `log_correction_factor(residuals)` | CF = exp(MSE/2) for log-space fits (Sprugel 1983) |
+| `bgb_from_agb(agb, root_shoot)` | Below-ground biomass from a root:shoot ratio |
 
 ---
 
@@ -50,7 +54,10 @@ Height–diameter equation forms. Every function has the signature
 | Function | Purpose |
 |---|---|
 | `jucker2017_agb(hst, crown_area, gymnosperm=False)` | Height + crown area → AGB in kg (Jucker 2017, Eq. 7) |
-| `htoo2025(...)` | Htoo et al. 2025 crown-based AGB |
+| `agb_from_crown(hst, crown_area, a, b, c)` | AGB = a · H^b · CA^c |
+| `dbh_from_crown_height(hst, a, b)` | DBH = a · H^b |
+| `dbh_from_height_cd(hst, crown_diam, a, b, c)` | DBH = a · H^b · CD^c |
+| `crown_area_from_diameter`, `crown_diameter_from_area`, `crown_ratio` | Crown geometry helpers |
 
 ---
 
@@ -58,8 +65,13 @@ Height–diameter equation forms. Every function has the signature
 
 | Function | Purpose |
 |---|---|
-| `form_factor(dsob, hst, f)` | `V = f * π/4 * D² * H` |
-| `power_law_volume(dsob, hst, a, b, c)` | `V = a * D^b * H^c` |
+| `volume_form_factor(dsob, hst, form_factor=0.5)` | `V = f * π/4 * (D/100)² * H` |
+| `volume_power_law(dsob, hst, a, b, c)` | `V = a * D^b * H^c` |
+| `volume_cylinder(dsob, hst)` | `V = π/4 * (D/100)² * H` |
+| `conoid_frustum_volume(d_base, d_top, length)` | Truncated-cone section volume (m³) |
+| `volume_to_agb(volume_m3, wood_density, bef=1.0)` | AGB = V · ρ (kg/m³) · BEF |
+| `height_from_age_cr(age, hmax, k, c, si_correction=0.0)` | Chapman-Richards height from age |
+| `age_from_height_cr(hst, hmax, k, c, si_correction=0.0)` | Inverse: age from height |
 
 ---
 
@@ -69,26 +81,28 @@ Height–diameter equation forms. Every function has the signature
 from pylometree.fitting import fit_model, select_model, bootstrap_ci
 ```
 
-### `fit_model(x, y, *, model_name=None, fn=None, param_names=None, p0=None, bounds=None) -> FitResult`
+### `fit_model(fn=None, x=None, y=None, param_names=None, p0=None, bounds=(-inf, inf), model_name="model", max_nfev=5000, *, catalogue=None) -> FitResult`
 
-Fit a nonlinear model via `scipy.optimize.curve_fit`. Either pass `model_name`
-(looked up in `HD_MODELS`) or an explicit `fn` with `param_names` and `p0`.
+Fit a nonlinear model via `scipy.optimize.curve_fit`. Either call
+`fit_model(x, y, model_name=...)` (looked up in `HD_MODELS`) or pass an explicit `fn`
+with `param_names`.
 
 `FitResult` fields:
 - `model_name: str`
-- `params: dict[str, float]`
-- `cov: np.ndarray`
-- `r2: float`, `rmse: float`, `aic: float`, `converged: bool`
+- `params: dict[str, float]`, `param_se: dict[str, float]`
+- `covariance: np.ndarray`
+- `metrics: dict` (the `model_report` keys: `r2`, `rmse`, `aicc`, …)
+- `converged: bool`
 - `.predict(x) -> np.ndarray`
 
 ### `select_model(x, y, catalogue=HD_MODELS) -> (best_name, best_result, all_results)`
 
 Fit every model in `catalogue`, return the one with lowest AICc plus a list of
-all `FitResult`s sorted by AICc.
+all `FitResult`s sorted by AICc. `criterion=` picks another key (`aic`, `bic`, `r2`, `rmse`).
 
-### `bootstrap_ci(x, y, model_name, n_boot=1000, ci=0.95) -> dict`
+### `bootstrap_ci(fn, x, y, param_names, p0=None, bounds=(-inf, inf), n_boot=1000, alpha=0.05, random_state=None) -> (ci_lower, ci_upper)`
 
-Non-parametric bootstrap confidence intervals for each parameter.
+Bootstrap (resampled pairs) confidence intervals; two dicts keyed by parameter name.
 
 ---
 
@@ -102,8 +116,11 @@ All functions take `(y_true, y_pred)` as NumPy-compatible arrays.
 | `rmse(y_true, y_pred)` | Root mean squared error |
 | `mae(y_true, y_pred)` | Mean absolute error |
 | `bias(y_true, y_pred)` | Mean signed error |
-| `aic(y_true, y_pred, k)` | Akaike Information Criterion |
-| `aicc(y_true, y_pred, k)` | AIC corrected for small samples |
+| `aic(y_true, y_pred, n_params)` | Akaike Information Criterion |
+| `aicc(y_true, y_pred, n_params)` | AIC corrected for small samples |
+| `bic(y_true, y_pred, n_params)` | Bayesian Information Criterion |
+| `aic_weights(aic_values)` | Akaike weights |
+| `relative_rmse(y_true, y_pred)` | RMSE relative to the mean (%) |
 | `msa(y_true, y_pred)` | Median Symmetric Accuracy (%) |
 | `sspb(y_true, y_pred)` | Signed Symmetric Percent Bias (%) |
 | `model_report(y_true, y_pred, n_params, model_name=None) -> dict` | Bundle of all metrics |
@@ -121,18 +138,20 @@ from pylometree.registry import registry, ModelEntry, ModelRegistry
 Metadata container for a published equation.
 
 Required fields: `model_id`, `model_type`, `equation_form`, `response`,
-`covariates`, `parameters`, `fn`, `species`, `region`, `reference`, `pub_year`,
-`units`.
+`covariates`, `parameters`, `fn`. Optional: `species`, `taxa`, `region`,
+`reference`, `pub_year`, `units`, `d_min`, `d_max`, `notes`.
 
 Methods:
 - `.predict(**covariates) -> float | np.ndarray` — call `fn` with bound `parameters`
+- `.in_range(dsob) -> bool` — inside the fitted DBH range (`d_min`/`d_max`)
 
 ### `ModelRegistry`
 
 - `register(entry: ModelEntry)` — add an entry
 - `get(model_id: str) -> ModelEntry`
-- `query(*, model_type=None, species=None, region=None, response=None) -> list[ModelEntry]`
-- `summary() -> str` — text summary
+- `query(*, model_type=None, species=None, taxa=None, region=None, response=None, pub_year_min=None) -> list[ModelEntry]`
+- `list_ids() -> list[str]`
+- `summary() -> dict` — total and counts by type
 - `summary_df() -> pandas.DataFrame` — tabular summary
 - `__call__(model_id, **covariates)` — shortcut for `get(id).predict(**cov)`
 
@@ -146,8 +165,9 @@ The global `registry` is populated at import time with entries from
 ### `Tree`
 
 ```python
-Tree(dbh: float, height: float | None = None, wood_density: float | None = None,
-     species: str | None = None, **extra)
+Tree(dbh=None, height=None, crown_area=None, crown_height=None, wood_density=None,
+     species=None, genus=None, family=None, region=None, age=None,
+     agb=None, bgb=None, notes={})
 ```
 
 Attributes computed on demand:
@@ -158,7 +178,7 @@ Attributes computed on demand:
 ### `Stand`
 
 ```python
-Stand(trees: list[Tree], plot_area: float)  # plot_area in ha
+Stand(trees=[], plot_area=None, name=None)  # plot_area in ha, needed for per-ha values
 ```
 
 Per-hectare aggregates:
@@ -177,7 +197,7 @@ Iterable: `for tree in stand: ...`
 from pylometree.io import read_csv  # alias: stand_from_csv
 ```
 
-### `read_csv(path, *, plot_area, dbh_col, height_col=None, **extra_cols) -> Stand`
+### `read_csv(filepath, dbh_col="dbh", height_col="height", species_col="species", plot_area=None, **extra_cols) -> Stand`
 
 Load a plot inventory from CSV. Each row becomes a `Tree`; extra column
 mappings are passed through as `Tree(**kwargs)`.
@@ -187,22 +207,23 @@ mappings are passed through as `Tree(**kwargs)`.
 ## `pylometree.yield_tables`
 
 ```python
-from pylometree.yield_tables import resolve_yield_table, YieldTableRecord
+from pylometree.yield_tables import resolve_yield_table, YieldTableData
 ```
 
-### `resolve_yield_table(*, species_common, species_std, yield_tables_dir, store_dir, preferred_site_index=None, preferred_region=None) -> YieldTableRecord | None`
+### `resolve_yield_table(species_common, species_std, yield_tables_dir=None, store_dir=None, preferred_site_index=None, preferred_region="", preferred_h50=None) -> YieldTableData | None`
 
 Offline lookup for the best-matching yield table. Priority:
 1. Local CSV in `yield_tables_dir` keyed by standardized species name
-2. Ingested store (best match by region, then site index)
+2. Ingested store (best match by region, then h50 or site index)
+3. Proxy species from `SPECIES_PROXIES` (sets `.proxy_for`)
 
-### `YieldTableRecord`
+### `YieldTableData`
 
-- `.ages: np.ndarray` — years
-- `.heights: np.ndarray` — meters
-- `.dbhs: np.ndarray` — meters
-- `.species_latin: str`, `.region: str`, `.site_index: float | None`
-- `.source: str`, `.table_id: str`
+- `.ages: list[float]` — years
+- `.heights: list[float]` — meters
+- `.dbhs: list[float]` — meters
+- `.species_latin: str`, `.region: str`, `.site_index: float | None`, `.h50: float | None`
+- `.title: str`, `.source: str`, `.proxy_for: str`
 
 ### CLI — `pylometree-ingest`
 

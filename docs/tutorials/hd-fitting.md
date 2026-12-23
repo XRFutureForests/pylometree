@@ -9,6 +9,7 @@ and report its predictions with uncertainty.
 import numpy as np
 import pandas as pd
 from pylometree.fitting import fit_model, select_model, bootstrap_ci
+from pylometree.models.hd import chapman_richards
 from pylometree.metrics import model_report
 ```
 
@@ -37,10 +38,10 @@ print(result.params)
 
 ```python
 best_name, best_result, all_results = select_model(dsob, hst)
-print(f"Best model: {best_name} (AICc = {best_result.aicc:.2f})")
+print(f"Best model: {best_name} (AICc = {best_result.metrics['aicc']:.2f})")
 
 for r in all_results[:5]:
-    print(f"  {r.model_name:<20} AICc={r.aicc:6.2f} R²={r.r2:.3f}")
+    print(f"  {r.model_name:<20} AICc={r.metrics['aicc']:6.2f} R²={r.metrics['r2']:.3f}")
 ```
 
 `select_model` fits every entry in `HD_MODELS` and returns them sorted by AICc
@@ -49,9 +50,10 @@ for r in all_results[:5]:
 ## Bootstrap parameter CIs
 
 ```python
-ci = bootstrap_ci(dsob, hst, model_name="chapman_richards", n_boot=2000, ci=0.95)
-for name, (lo, hi) in ci.items():
-    print(f"  {name}: [{lo:.3f}, {hi:.3f}]")
+lower, upper = bootstrap_ci(chapman_richards, dsob, hst, ["a", "b", "c"],
+                            p0=[35, 0.03, 1.0], n_boot=2000, alpha=0.05)
+for name in lower:
+    print(f"  {name}: [{lower[name]:.3f}, {upper[name]:.3f}]")
 ```
 
 ## Full report
@@ -61,8 +63,8 @@ y_pred = best_result.predict(dsob)
 report = model_report(hst, y_pred, n_params=len(best_result.params),
                       model_name=best_name)
 print(report)
-# {'r2': 0.997, 'rmse': 0.78, 'mae': 0.63, 'bias': -0.04,
-#  'aic': -2.3, 'aicc': 0.7, 'msa': 3.4, 'sspb': -0.6}
+# {'model': ..., 'n': 10, 'r2': 0.997, 'rmse': 0.78, 'rrmse_pct': 3.5, 'mae': 0.63,
+#  'bias': -0.04, 'msa_pct': 3.4, 'sspb_pct': -0.6, 'aic': -2.3, 'aicc': 0.7, 'bic': -1.4}
 ```
 
 MSA (Median Symmetric Accuracy) and SSPB (Signed Symmetric Percent Bias) are
