@@ -31,7 +31,7 @@ Zianis entry, prefer Forrester: wider fitted diameter range, larger samples — 
 ### Leaf area
 
 Forrester et al. (2017) leaf-area equations, same power-law form, each carrying the fitted
-diameter range in `parameters`. Species entries: *Betula pendula*, *Fagus sylvatica*,
+diameter range in `d_min`/`d_max`. Species entries: *Betula pendula*, *Fagus sylvatica*,
 *Fraxinus excelsior*, *Larix decidua*, *Picea abies*, *Pinus sylvestris*, *Prunus avium*,
 *Pseudotsuga menziesii*, *Quercus robur* (also serves *Q. petraea*) — model IDs
 `forrester2017_<species>_la`. Pooled fallbacks: `forrester2017_conifers_la`,
@@ -184,14 +184,14 @@ Species with coverage from **multiple** data sources. "Eq." = allometric equatio
 
 | Species | Latin Name | Eq. (AGB) | Eq. (H–D) | Eq. (H–Age) | YT: DE (FE) | YT: DE (NW-FVA) | YT: DE (C_ET) | YT: UK | YT: CA |
 |---|---|---|---|---|---|---|---|---|---|
-| Norway spruce | *Picea abies* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
-| Scots pine | *Pinus sylvestris* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
-| European beech | *Fagus sylvatica* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
-| European oak | *Quercus robur* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| Norway spruce | *Picea abies* | Forrester, Zianis | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| Scots pine | *Pinus sylvestris* | Zianis | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| European beech | *Fagus sylvatica* | Forrester, Zianis | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| European oak | *Quercus robur* | Forrester | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
 | Sessile oak | *Quercus petraea* | — | — | Pretzsch | — | — | — | — | — |
-| Douglas fir | *Pseudotsuga menziesii* | — | — | — | ✓ | ✓ | ✓ | ✓ | — |
-| Silver fir | *Abies alba* | — | — | — | ✓ | — | — | — | — |
-| European larch | *Larix decidua* | — | — | — | ✓ | — | — | ✓ | — |
+| Douglas fir | *Pseudotsuga menziesii* | Zianis | — | — | ✓ | ✓ | ✓ | ✓ | — |
+| Silver fir | *Abies alba* | Forrester | — | — | ✓ | — | — | — | — |
+| European larch | *Larix decidua* | Forrester | — | — | ✓ | — | — | ✓ | — |
 | Japanese larch | *Larix kaempferi* | — | — | — | ✓ | — | — | ✓ | — |
 | Silver birch | *Betula pendula* | — | — | — | ✓ | — | — | ✓ | — |
 | Black alder | *Alnus glutinosa* | — | — | — | ✓ | — | — | — | — |

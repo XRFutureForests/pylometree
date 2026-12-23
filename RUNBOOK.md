@@ -8,7 +8,7 @@ correctly. For what the library is and the design behind it, see [README.md](REA
 ## 1. Install
 
 ```bash
-pip install pylometree                 # NumPy, SciPy, pandas
+pip install pylometree                 # NumPy, SciPy, pandas, pint
 pip install "pylometree[ml]"           # + scikit-learn, CatBoost
 pip install "pylometree[dev]"          # + pytest, pytest-cov
 ```
@@ -53,8 +53,9 @@ if result.converged:
 ```python
 from pylometree.metrics import model_report
 model_report(y_obs, y_pred, n_params=3, model_name="Chapman-Richards")
-# {'r2': 0.997, 'rmse': 0.42, 'mae': 0.31, 'bias': -0.02,
-#  'aic': -18.7, 'aicc': -15.2, 'msa': 2.1, 'sspb': -0.4}
+# {'model': 'Chapman-Richards', 'n': 8, 'r2': 0.997, 'rmse': 0.42, 'rrmse_pct': 2.1,
+#  'mae': 0.31, 'bias': -0.02, 'msa_pct': 2.1, 'sspb_pct': -0.4, 'aic': -18.7,
+#  'aicc': -15.2, 'bic': -18.5}
 ```
 
 | Metric | Function | Read it as |
@@ -76,7 +77,8 @@ flatters a model that is badly wrong on large trees.
 ```python
 from pylometree.registry import registry
 
-print(registry.summary())                                   # all built-in models
+print(registry.summary())                                   # counts by model_type
+registry.list_ids()                                         # all built-in models
 registry.summary_df()[["model_id", "model_type", "species", "pub_year"]]
 
 agb_models = registry.query(model_type="agb", region="pantropical")
@@ -203,7 +205,9 @@ if result:
 ```
 
 Resolution order: a **local CSV** in `yield_tables_dir` matched by standardised species name,
-then the **ingested store**, best match by region and site index.
+then the **ingested store** (best match by region, then h50 or site index), then a **proxy
+species** from `SPECIES_PROXIES` in `yield_tables/resolver.py`. A proxied result has
+`result.proxy_for` set — check it before presenting the curve as the species' own.
 
 ### Store format
 
@@ -227,7 +231,9 @@ standard yield-table CSV:
 }
 ```
 
-Chapman-Richards, Korf and Lundqvist forms are supported.
+Chapman-Richards, Korf and Lundqvist forms are supported. Ingest them with
+`--providers parametric_models --config models_dir=/abs/path/to/json` (the path must be
+absolute). The PDF providers take `--config pdf_path=…` the same way.
 
 ---
 

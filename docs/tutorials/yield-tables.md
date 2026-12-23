@@ -50,11 +50,9 @@ pylometree-ingest --clean --store-dir ./yield_store
 
 ```text
 yield_store/
-├── manifest.csv               # Index: table_id, species_latin, region, site_index, source, path
-├── forest_elements_picea_abies_32.csv
-├── et_nwfva_fagus_sylvatica_28.csv
-├── carbon_et_picea_abies_34.csv
-└── parametric_acer_campestre.csv
+├── manifest.csv               # Index: filename, standardized_name, region, site_index, h50, source, …
+├── norway_spruce_de_si32_<management>.csv
+└── european_beech_denw_si1_<management>.csv
 ```
 
 Each table CSV has columns:
@@ -87,7 +85,8 @@ print(result.dbhs)     # [0.075, 0.095, 0.115, ...] (m)
 Resolution priority:
 
 1. Local hand-curated CSV in `yield_tables_dir` (highest — user override)
-2. Ingested store (best match by region, then site index)
+2. Ingested store (best match by region, then h50 or site index)
+3. Proxy species from `SPECIES_PROXIES` — `result.proxy_for` is then set
 
 ## Parametric fallback
 
@@ -106,30 +105,31 @@ For species without a published yield table, provide a JSON parametric model:
 }
 ```
 
-Run ingestion with the `parametric_models` provider pointing at the directory
-containing these JSON files. The provider evaluates each model on the age
-grid and writes a standard yield-table CSV into the store.
+Run ingestion with `--providers parametric_models --config models_dir=<absolute
+path to the JSON files>`. The provider evaluates each model on the age grid and
+writes a standard yield-table CSV into the store.
 
 ## Adding a provider
 
-Providers subclass `YieldTableProvider` in
+Providers subclass `YieldProvider` in
 [`pylometree/yield_tables/providers.py`](../../src/pylometree/yield_tables/providers.py).
 Minimum contract:
 
 ```python
-class MyProvider(YieldTableProvider):
+class MyProvider(YieldProvider):
     name = "my_provider"
+    description = "What it reads"
 
     def available(self) -> bool:
         """Return True if dependencies are importable."""
         ...
 
-    def ingest(self, store: Store, **config) -> list[YieldTableRecord]:
-        """Write normalized CSVs into `store`, return records produced."""
+    def iter_tables(self, species_mapping=None, config=None):
+        """Yield one YieldTableRecord per table."""
         ...
 ```
 
-Then wire it into `cli.py`'s provider dispatch.
+Then add an instance to `ALL_PROVIDERS` in the same file.
 
 ## Troubleshooting
 
