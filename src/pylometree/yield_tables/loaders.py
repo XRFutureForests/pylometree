@@ -6,7 +6,7 @@ openyieldtables.org API.
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pandas as pd
 
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 def load_local_yield_table(
     species_std: str, yield_tables_dir: Path
-) -> Optional[YieldTableData]:
+) -> YieldTableData | None:
     """Load a yield table from a local CSV file.
 
     Args:
@@ -54,7 +54,7 @@ def load_local_yield_table(
 
 def load_openyieldtables(
     table_id: int, yield_class: float
-) -> Optional[YieldTableData]:
+) -> YieldTableData | None:
     """Load a yield table from the openyieldtables.org API.
 
     Args:
@@ -97,7 +97,7 @@ def load_openyieldtables(
 
 def auto_discover_yield_table(
     species_name: str, search_term: str
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Auto-discover the best yield table from openyieldtables.org.
 
     Returns:
@@ -132,10 +132,10 @@ def auto_discover_yield_table(
 def load_store_yield_table(
     species_std: str,
     store_dir: Path,
-    preferred_site_index: Optional[float] = None,
+    preferred_site_index: float | None = None,
     preferred_region: str = "",
-    preferred_h50: Optional[float] = None,
-) -> Optional[YieldTableData]:
+    preferred_h50: float | None = None,
+) -> YieldTableData | None:
     """Load a yield table from the ingested store.
 
     Reads the manifest CSV to find tables for this species, selects the best

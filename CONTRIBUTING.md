@@ -8,8 +8,9 @@ XR Future Forests Lab at the University of Freiburg.
 - **Report bugs** via the [GitHub issue tracker](https://github.com/XRFutureForests/pylometree/issues).
 - **Add a published equation** — register it in
   `src/pylometree/registry/published.py` with full citation metadata.
-- **Add a yield-table provider** — subclass `YieldTableProvider` in
-  `src/pylometree/yield_tables/providers.py`. See
+- **Add a yield-table provider** — subclass `YieldProvider` in
+  `src/pylometree/yield_tables/providers.py`, implement `iter_tables` and add an instance to
+  `ALL_PROVIDERS`. See
   [docs/tutorials/yield-tables.md](docs/tutorials/yield-tables.md).
 - **Improve test coverage** — current gaps: crown models, volume models, I/O
   layer, registry queries.
@@ -72,8 +73,8 @@ registry.register(ModelEntry(
 ```
 
 Add the call to `src/pylometree/registry/published.py` and a corresponding
-test in `tests/test_registry.py` (the Zianis and Forrester entries currently have none —
-a known gap).
+test against the published source in `tests/test_registry_reference.py` (the Forrester
+entries currently have none — a known gap).
 
 ## Maintainer note: `dev` -> `main` merges
 

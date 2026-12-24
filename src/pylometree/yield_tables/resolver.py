@@ -7,7 +7,7 @@ populate the store beforehand.
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 from pylometree.yield_tables.schema import YieldTableData
 from pylometree.yield_tables.loaders import (
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 #
 # A resolution through this table sets YieldTableData.proxy_for, so a caller
 # can tell a substituted curve from the species' own and disclose it.
-SPECIES_PROXIES: Dict[str, str] = {
+SPECIES_PROXIES: dict[str, str] = {
     "field_maple": "sycamore_maple",  # Acer campestre -> A. pseudoplatanus
     "grand_fir": "silver_fir",  # Abies grandis -> A. alba (same genus)
     # Carpinus betulus -> Fagus sylvatica. Bavarian state assignment (id 63).
@@ -54,14 +54,14 @@ SPECIES_PROXIES: Dict[str, str] = {
 def resolve_yield_table(
     species_common: str,
     species_std: str,
-    yield_tables_dir: Optional[Path] = None,
-    calibration_species: Optional[Dict[str, Dict[str, Any]]] = None,
+    yield_tables_dir: Path | None = None,
+    calibration_species: dict[str, dict[str, Any]] | None = None,
     yield_search: str = "",
-    store_dir: Optional[Path] = None,
-    preferred_site_index: Optional[float] = None,
+    store_dir: Path | None = None,
+    preferred_site_index: float | None = None,
     preferred_region: str = "",
-    preferred_h50: Optional[float] = None,
-) -> Optional[YieldTableData]:
+    preferred_h50: float | None = None,
+) -> YieldTableData | None:
     """Resolve the best yield table for a species.
 
     Priority:
@@ -124,12 +124,12 @@ def resolve_yield_table(
 
 def _try_resolve(
     species_std: str,
-    yield_tables_dir: Optional[Path],
-    store_dir: Optional[Path],
-    preferred_site_index: Optional[float],
+    yield_tables_dir: Path | None,
+    store_dir: Path | None,
+    preferred_site_index: float | None,
     preferred_region: str,
-    preferred_h50: Optional[float],
-) -> Optional[YieldTableData]:
+    preferred_h50: float | None,
+) -> YieldTableData | None:
     """Try local CSV then ingested store for a single species key."""
     # 1. Try local CSV
     if yield_tables_dir and yield_tables_dir.exists():

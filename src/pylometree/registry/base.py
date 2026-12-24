@@ -16,15 +16,12 @@ Design principles
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
+from collections.abc import Callable
 
-import numpy as np
 
-from pylometree.taxonomy import Taxa, Taxon
-from pylometree.units import Units
+from pylometree.taxonomy import Taxon
 
 # ---------------------------------------------------------------------------
 # ModelEntry
@@ -65,6 +62,10 @@ class ModelEntry:
         Year of publication.
     units : dict[str, str]
         Units of response and covariate variables (keyed by variable name).
+    d_min, d_max : float | None
+        DBH range (cm) the equation was fitted over, as reported by the
+        source; ``None`` when the source gives no bound.  Use ``in_range``
+        to test for extrapolation.
     notes : str
         Additional remarks (sample size, applicability limits, etc.).
     """
@@ -80,9 +81,27 @@ class ModelEntry:
     taxa: list[Taxon] = field(default_factory=list)
     region: list[str] = field(default_factory=list)
     reference: str = ""
-    pub_year: Optional[int] = None
+    pub_year: int | None = None
     units: dict[str, str] = field(default_factory=dict)
+    d_min: float | None = None
+    d_max: float | None = None
     notes: str = ""
+
+    def __post_init__(self) -> None:
+        for name in ("d_min", "d_max"):
+            v = getattr(self, name)
+            if v is not None and not v > 0:
+                raise ValueError(f"{self.model_id}: {name} must be > 0, got {v!r}")
+        if self.d_min is not None and self.d_max is not None and self.d_min >= self.d_max:
+            raise ValueError(
+                f"{self.model_id}: d_min {self.d_min} must be < d_max {self.d_max}"
+            )
+
+    def in_range(self, dsob: float) -> bool:
+        """True if ``dsob`` (cm) lies in the fitted DBH range; an unreported bound is open."""
+        return (self.d_min is None or dsob >= self.d_min) and (
+            self.d_max is None or dsob <= self.d_max
+        )
 
     # ------------------------------------------------------------------
     # Prediction interface
@@ -144,6 +163,8 @@ class ModelEntry:
             "reference": self.reference,
             "pub_year": self.pub_year,
             "units": self.units,
+            "d_min": self.d_min,
+            "d_max": self.d_max,
             "notes": self.notes,
         }
 
@@ -193,12 +214,12 @@ class ModelRegistry:
     def query(
         self,
         *,
-        model_type: Optional[str] = None,
-        species: Optional[str] = None,
-        taxa: Optional[Taxon] = None,
-        region: Optional[str] = None,
-        response: Optional[str] = None,
-        pub_year_min: Optional[int] = None,
+        model_type: str | None = None,
+        species: str | None = None,
+        taxa: Taxon | None = None,
+        region: str | None = None,
+        response: str | None = None,
+        pub_year_min: int | None = None,
     ) -> list[ModelEntry]:
         """Filter registry entries.
 

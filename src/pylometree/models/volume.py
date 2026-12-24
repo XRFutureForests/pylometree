@@ -8,7 +8,7 @@ BEF pipeline: AGB = V_stem · ρ_avg · BEF
 
 Age from height
 ---------------
-Extended Chapman-Richards inverse (Pretzsch et al. 2025)
+Chapman-Richards height-age, plain and site/density-dependent (Pretzsch et al. 2025)
 for Norway spruce, Scots pine, European beech, sessile/common oak.
 
 Variable names
@@ -130,7 +130,7 @@ def conoid_frustum_volume(
 
 
 # ---------------------------------------------------------------------------
-# Age from height – Chapman-Richards inverse (Pretzsch et al. 2025)
+# Height-age, plain three-parameter Chapman-Richards
 # ---------------------------------------------------------------------------
 
 
@@ -160,9 +160,7 @@ def height_from_age_cr(
 
     References
     ----------
-    Pretzsch H, del Río M, Ammer C, et al. (2025) Estimating tree age from
-    height using the extended Chapman-Richards function. Trees.
-    doi:10.1007/s00468-025-02692-0
+    Richards (1959); Chapman (1961).
     """
     t = _arr(age)
     return hmax * (1.0 - np.exp(-k * t)) ** c + si_correction
@@ -193,9 +191,6 @@ def age_from_height_cr(
     np.ndarray
         Estimated age in years.  Returns ``nan`` for H ≥ H_max − SI_correction.
 
-    References
-    ----------
-    Pretzsch et al. (2025).
     """
     h = _arr(hst) - si_correction
     ratio = h / hmax
@@ -207,16 +202,64 @@ def age_from_height_cr(
 
 
 # ---------------------------------------------------------------------------
-# Published species-level Chapman-Richards parameters (Pretzsch et al. 2025)
+# Height-age with site index and stand density (Pretzsch et al. 2025)
 # ---------------------------------------------------------------------------
 
-# Parameters for H_max, k, c at medium site index (SI reference = 100 yr)
-# These are indicative values; species × site × stand-density interaction
-# requires the full equations from the paper.
-CR_SPECIES_PARAMS: dict[str, dict[str, float]] = {
-    "Picea abies": {"hmax": 48.0, "k": 0.028, "c": 1.30},  # Norway spruce
-    "Pinus sylvestris": {"hmax": 38.0, "k": 0.030, "c": 1.10},  # Scots pine
-    "Fagus sylvatica": {"hmax": 42.0, "k": 0.024, "c": 1.20},  # European beech
-    "Quercus petraea": {"hmax": 36.0, "k": 0.020, "c": 1.15},  # Sessile oak
-    "Quercus robur": {"hmax": 34.0, "k": 0.019, "c": 1.10},  # Common oak
+_OAK = {"a": 15.73, "b": -0.99, "c": -0.009, "d": 0.99}  # the paper pools both oaks
+
+# Table 3, as printed. shortcut: c is rounded in the paper (-0.02); with it the
+# worked example (spruce, 25 m, SI 30, SDI 500, "about 52 years") gives 49.6.
+# Replace when the unrounded values are known.
+PRETZSCH2025_PARAMS: dict[str, dict[str, float]] = {
+    "Picea abies": {"a": 24.48, "b": -5.63, "c": -0.02, "d": 1.42},
+    "Pinus sylvestris": {"a": 23.91, "b": -6.22, "c": -0.02, "d": 1.17},
+    "Fagus sylvatica": {"a": 15.81, "b": -1.95, "c": -0.02, "d": 1.15},
+    "Quercus petraea": _OAK,
+    "Quercus robur": _OAK,
 }
+
+
+def _pretzsch2025(species: str, si: ArrayLike, sdi: ArrayLike):
+    """Asymptote a·ln(SI) + b·ln(SDI) and the species' c, d."""
+    p = PRETZSCH2025_PARAMS[species]
+    return p["a"] * np.log(_arr(si)) + p["b"] * np.log(_arr(sdi)), p["c"], p["d"]
+
+
+def height_from_age_pretzsch2025(
+    age: ArrayLike, species: str, si: ArrayLike, sdi: ArrayLike
+) -> np.ndarray:
+    """Tree height (m), Eq. 3: h = (a·ln SI + b·ln SDI)·(1 − exp(c·age))^d.
+
+    Parameters
+    ----------
+    age : array-like
+        Tree age (years).
+    species : str
+        Scientific name, a key of ``PRETZSCH2025_PARAMS``.
+    si : array-like
+        Site index: stand mean height at age 100 (m).
+    sdi : array-like
+        Reineke stand density index (trees per ha).
+
+    References
+    ----------
+    Pretzsch H, Toraño Caicoya A, del Río M (2025) Trees 39:113.
+    doi:10.1007/s00468-025-02692-0
+    """
+    hmax, c, d = _pretzsch2025(species, si, sdi)
+    return hmax * (1.0 - np.exp(c * _arr(age))) ** d
+
+
+def age_from_height_pretzsch2025(
+    hst: ArrayLike, species: str, si: ArrayLike, sdi: ArrayLike
+) -> np.ndarray:
+    """Tree age (years), Eq. 4, the inverse of Eq. 3; ``nan`` at or above the asymptote.
+
+    Fitted on pre-dominant and dominant trees in even-aged pure stands.
+    Parameters as in :func:`height_from_age_pretzsch2025`.
+    """
+    hmax, c, d = _pretzsch2025(species, si, sdi)
+    ratio = _arr(hst) / hmax
+    ratio = np.where(ratio >= 1.0, np.nan, ratio)
+    with np.errstate(invalid="ignore"):
+        return np.log(1.0 - ratio ** (1.0 / d)) / c

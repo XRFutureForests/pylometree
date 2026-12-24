@@ -13,14 +13,14 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy.optimize import curve_fit
 
 from pylometree import metrics as met
-from pylometree.units import Units, convert_units, set_units
+from pylometree.units import convert_units
 
 # ---------------------------------------------------------------------------
 # Result container
@@ -61,7 +61,7 @@ class FitResult:
     converged: bool = True
     ci_lower: dict[str, float] = field(default_factory=dict)
     ci_upper: dict[str, float] = field(default_factory=dict)
-    fn: Optional[Callable] = field(default=None, repr=False)
+    fn: Callable | None = field(default=None, repr=False)
     units: dict[str, str] = field(default_factory=dict)
 
     def predict(self, x: ArrayLike, output_unit: str | None = None) -> np.ndarray:
@@ -113,13 +113,13 @@ def fit_model(
     fn: Callable | ArrayLike | None = None,
     x: ArrayLike | None = None,
     y: ArrayLike | None = None,
-    param_names: Optional[list[str]] = None,
-    p0: Optional[list[float]] = None,
+    param_names: list[str] | None = None,
+    p0: list[float] | None = None,
     bounds: tuple = (-np.inf, np.inf),
     model_name: str = "model",
     max_nfev: int = 5000,
     *,
-    catalogue: Optional[dict] = None,
+    catalogue: dict | None = None,
 ) -> FitResult:
     """Fit a single allometric model using non-linear least squares.
 
@@ -251,9 +251,9 @@ def select_model(
     x: ArrayLike | None = None,
     y: ArrayLike | None = None,
     criterion: str = "aicc",
-    covariate_keys: Optional[list[str]] = None,
+    covariate_keys: list[str] | None = None,
     *,
-    catalogue: Optional[dict] = None,
+    catalogue: dict | None = None,
 ) -> tuple[str, FitResult, list[FitResult]]:
     """Fit all models in a catalogue and select the best by information criterion.
 
@@ -347,11 +347,11 @@ def bootstrap_ci(
     x: ArrayLike,
     y: ArrayLike,
     param_names: list[str],
-    p0: Optional[list[float]] = None,
+    p0: list[float] | None = None,
     bounds: tuple = (-np.inf, np.inf),
     n_boot: int = 1000,
     alpha: float = 0.05,
-    random_state: Optional[int] = None,
+    random_state: int | None = None,
 ) -> tuple[dict[str, float], dict[str, float]]:
     """Parametric bootstrap confidence intervals for curve_fit parameters.
 

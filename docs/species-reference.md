@@ -31,7 +31,7 @@ Zianis entry, prefer Forrester: wider fitted diameter range, larger samples — 
 ### Leaf area
 
 Forrester et al. (2017) leaf-area equations, same power-law form, each carrying the fitted
-diameter range in `parameters`. Species entries: *Betula pendula*, *Fagus sylvatica*,
+diameter range in `d_min`/`d_max`. Species entries: *Betula pendula*, *Fagus sylvatica*,
 *Fraxinus excelsior*, *Larix decidua*, *Picea abies*, *Pinus sylvestris*, *Prunus avium*,
 *Pseudotsuga menziesii*, *Quercus robur* (also serves *Q. petraea*) — model IDs
 `forrester2017_<species>_la`. Pooled fallbacks: `forrester2017_conifers_la`,
@@ -43,7 +43,7 @@ entry; the conifer pool stands in for it).
 
 | Model ID | Species | Region | Covariates | Equation | Reference |
 |---|---|---|---|---|---|
-| `jucker2017_crown_agb` | Pantropical (generic) | pantropical | `hst`, `crown_area` | AGB = 0.016·H^0.940·CA^0.932 | Jucker et al. (2017) GCB |
+| `jucker2017_crown_agb` | Global (generic, angiosperm) | — | `hst`, `crown_area` | AGB = 0.016·(H·CD)^2.013·exp(0.204²/2), CD = 2√(CA/π) | Jucker et al. (2017) GCB, Eq. 7 |
 
 ### Height–Diameter (H–D)
 
@@ -54,16 +54,17 @@ entry; the conifer pool stands in for it).
 
 ### Height–Age (Growth Curves)
 
-Pretzsch et al. (2025) Chapman-Richards height–age models for temperate European species.  
-Equation form: **H = h_max · (1 − exp(−k·t))^c**
+Pretzsch et al. (2025) Eq. 3, `H = (a·ln SI + b·ln SDI)·(1 − exp(c·age))^d`, with site index SI (m at
+age 100) and stand density index SDI. Fitted on pre-dominant and dominant trees. `c` is rounded in the
+paper, so ages can be several percent off; the inverse is `age_from_height_pretzsch2025`.
 
-| Model ID | Species | h_max (m) | k | c |
-|---|---|---|---|---|
-| `pretzsch2025_picea_abies_height_age` | *Picea abies* | 48.0 | 0.028 | 1.30 |
-| `pretzsch2025_pinus_sylvestris_height_age` | *Pinus sylvestris* | 38.0 | 0.030 | 1.10 |
-| `pretzsch2025_fagus_sylvatica_height_age` | *Fagus sylvatica* | 42.0 | 0.024 | 1.20 |
-| `pretzsch2025_quercus_petraea_height_age` | *Quercus petraea* | 36.0 | 0.020 | 1.15 |
-| `pretzsch2025_quercus_robur_height_age` | *Quercus robur* | 34.0 | 0.019 | 1.10 |
+| `model_id` | Species | a | b | c | d |
+|---|---|---|---|---|---|
+| `pretzsch2025_picea_abies_height_age` | *Picea abies* | 24.48 | −5.63 | −0.02 | 1.42 |
+| `pretzsch2025_pinus_sylvestris_height_age` | *Pinus sylvestris* | 23.91 | −6.22 | −0.02 | 1.17 |
+| `pretzsch2025_fagus_sylvatica_height_age` | *Fagus sylvatica* | 15.81 | −1.95 | −0.02 | 1.15 |
+| `pretzsch2025_quercus_petraea_height_age` | *Quercus petraea* | 15.73 | −0.99 | −0.009 | 0.99 |
+| `pretzsch2025_quercus_robur_height_age` | *Quercus robur* | 15.73 | −0.99 | −0.009 | 0.99 |
 
 > Reference: Pretzsch H et al. (2025) "Estimating tree age from height using the extended Chapman-Richards function." *Trees*. doi:10.1007/s00468-025-02692-0
 
@@ -184,14 +185,14 @@ Species with coverage from **multiple** data sources. "Eq." = allometric equatio
 
 | Species | Latin Name | Eq. (AGB) | Eq. (H–D) | Eq. (H–Age) | YT: DE (FE) | YT: DE (NW-FVA) | YT: DE (C_ET) | YT: UK | YT: CA |
 |---|---|---|---|---|---|---|---|---|---|
-| Norway spruce | *Picea abies* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
-| Scots pine | *Pinus sylvestris* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
-| European beech | *Fagus sylvatica* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
-| European oak | *Quercus robur* | — | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| Norway spruce | *Picea abies* | Forrester, Zianis | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| Scots pine | *Pinus sylvestris* | Zianis | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| European beech | *Fagus sylvatica* | Forrester, Zianis | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
+| European oak | *Quercus robur* | Forrester | — | Pretzsch | ✓ | ✓ | ✓ | ✓ | — |
 | Sessile oak | *Quercus petraea* | — | — | Pretzsch | — | — | — | — | — |
-| Douglas fir | *Pseudotsuga menziesii* | — | — | — | ✓ | ✓ | ✓ | ✓ | — |
-| Silver fir | *Abies alba* | — | — | — | ✓ | — | — | — | — |
-| European larch | *Larix decidua* | — | — | — | ✓ | — | — | ✓ | — |
+| Douglas fir | *Pseudotsuga menziesii* | Zianis | — | — | ✓ | ✓ | ✓ | ✓ | — |
+| Silver fir | *Abies alba* | Forrester | — | — | ✓ | — | — | — | — |
+| European larch | *Larix decidua* | Forrester | — | — | ✓ | — | — | ✓ | — |
 | Japanese larch | *Larix kaempferi* | — | — | — | ✓ | — | — | ✓ | — |
 | Silver birch | *Betula pendula* | — | — | — | ✓ | — | — | ✓ | — |
 | Black alder | *Alnus glutinosa* | — | — | — | ✓ | — | — | — | — |
@@ -216,7 +217,7 @@ Species with coverage from **multiple** data sources. "Eq." = allometric equatio
 | White pine | *Pinus strobus* | — | — | — | — | — | — | — | ✓ |
 | *Musa balbisiana* | *Musa balbisiana* | Laskar | Laskar | — | — | — | — | — | — |
 
-> **Pantropical equations** (Chave 2014 AGB, Jucker 2017 crown→AGB) apply to all tropical species given `dsob`, `hst`, `rho` (or `crown_area`). They are not species-specific and are omitted from per-species rows.
+> **Generic equations** (Chave 2014 AGB, pantropical; Jucker 2017 crown→AGB, global) apply given `dsob`, `hst`, `rho` (or `crown_area`). They are not species-specific and are omitted from per-species rows.
 
 ---
 

@@ -8,7 +8,6 @@ species. Projects can supply their own CSV or extend the mapping.
 import importlib.resources
 import logging
 from pathlib import Path
-from typing import Dict, Optional
 
 import pandas as pd
 
@@ -22,10 +21,10 @@ class SpeciesMapping:
     {"common_name": ..., "standardized_name": ..., "yield_search": ...}
     """
 
-    def __init__(self, mapping: Dict[str, Dict[str, str]]):
+    def __init__(self, mapping: dict[str, dict[str, str]]):
         self._mapping = mapping
 
-    def get(self, latin_name: str) -> Dict[str, str]:
+    def get(self, latin_name: str) -> dict[str, str]:
         return self._mapping.get(latin_name.lower().strip(), {})
 
     def common_name(self, latin_name: str) -> str:
@@ -37,7 +36,7 @@ class SpeciesMapping:
     def yield_search(self, latin_name: str) -> str:
         return self.get(latin_name).get("yield_search", "")
 
-    def as_dict(self) -> Dict[str, Dict[str, str]]:
+    def as_dict(self) -> dict[str, dict[str, str]]:
         return dict(self._mapping)
 
     def __len__(self) -> int:
@@ -62,7 +61,7 @@ class SpeciesMapping:
 
     @classmethod
     def _from_dataframe(cls, df: pd.DataFrame) -> "SpeciesMapping":
-        mapping: Dict[str, Dict[str, str]] = {}
+        mapping: dict[str, dict[str, str]] = {}
         for _, row in df.iterrows():
             latin = str(row.get("Scientific Name", "")).strip()
             if not latin:
@@ -86,7 +85,7 @@ def _bundled_species_csv() -> Path:
     return ref  # type: ignore[return-value]
 
 
-def load_species_mapping(source: Optional[Path] = None) -> SpeciesMapping:
+def load_species_mapping(source: Path | None = None) -> SpeciesMapping:
     """Load a species mapping from CSV.
 
     Args:

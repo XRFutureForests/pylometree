@@ -4,7 +4,7 @@ import csv
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -22,10 +22,10 @@ REFERENCE_AGE = 50
 
 
 def compute_h50(
-    ages: List[float],
-    heights: List[float],
+    ages: list[float],
+    heights: list[float],
     reference_age: float = REFERENCE_AGE,
-) -> Optional[float]:
+) -> float | None:
     """Compute the dominant height at a reference age (default 50 years).
 
     Uses PCHIP monotone interpolation when the reference age falls within the
@@ -51,7 +51,7 @@ def compute_h50(
 class StoreManifest:
     """Registry of all ingested yield tables in the store directory."""
 
-    entries: List[Dict[str, Any]] = field(default_factory=list)
+    entries: list[dict[str, Any]] = field(default_factory=list)
 
     COLUMNS = [
         "filename",
@@ -112,7 +112,7 @@ class StoreManifest:
 
     def find_tables_for_species(
         self, standardized_name: str
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         return [
             e for e in self.entries
             if e.get("standardized_name") == standardized_name
@@ -120,11 +120,11 @@ class StoreManifest:
 
 
 def select_best_table(
-    tables: List[Dict[str, Any]],
-    preferred_region: Optional[str] = None,
-    preferred_site_index: Optional[float] = None,
-    preferred_h50: Optional[float] = None,
-) -> Optional[Dict[str, Any]]:
+    tables: list[dict[str, Any]],
+    preferred_region: str | None = None,
+    preferred_site_index: float | None = None,
+    preferred_h50: float | None = None,
+) -> dict[str, Any] | None:
     """Pick the best table from a list of manifest entries.
 
     Selection logic:

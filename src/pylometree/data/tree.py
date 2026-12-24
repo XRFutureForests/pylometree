@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 @dataclass
@@ -41,18 +40,18 @@ class Tree:
         Free-form key-value metadata (plot ID, measurement date, …).
     """
 
-    dbh: Optional[float] = None
-    height: Optional[float] = None
-    crown_area: Optional[float] = None
-    crown_height: Optional[float] = None
-    wood_density: Optional[float] = None
-    species: Optional[str] = None
-    genus: Optional[str] = None
-    family: Optional[str] = None
-    region: Optional[str] = None
-    age: Optional[float] = None
-    agb: Optional[float] = None
-    bgb: Optional[float] = None
+    dbh: float | None = None
+    height: float | None = None
+    crown_area: float | None = None
+    crown_height: float | None = None
+    wood_density: float | None = None
+    species: str | None = None
+    genus: str | None = None
+    family: str | None = None
+    region: str | None = None
+    age: float | None = None
+    agb: float | None = None
+    bgb: float | None = None
     notes: dict = field(default_factory=dict)
 
     # ------------------------------------------------------------------
@@ -60,7 +59,7 @@ class Tree:
     # ------------------------------------------------------------------
 
     @property
-    def basal_area(self) -> Optional[float]:
+    def basal_area(self) -> float | None:
         """Single-tree basal area (m²)."""
         if self.dbh is None:
             return None
@@ -69,14 +68,14 @@ class Tree:
         return math.pi * (self.dbh / 200.0) ** 2  # DBH in cm → radius in m
 
     @property
-    def d2h(self) -> Optional[float]:
+    def d2h(self) -> float | None:
         """DBH² × height (cm² m), a common biomass predictor."""
         if self.dbh is None or self.height is None:
             return None
         return self.dbh**2 * self.height
 
     @property
-    def carbon_stock(self) -> Optional[float]:
+    def carbon_stock(self) -> float | None:
         """Carbon content (kg C) from stored AGB using IPCC 0.47 fraction."""
         if self.agb is None:
             return None

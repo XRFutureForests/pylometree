@@ -40,14 +40,14 @@ Example:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import patsy
 from statsmodels.api import MixedLM
 
-from pylometree.units import Units, convert_units, set_units
+from pylometree.units import convert_units
 
 
 @dataclass
@@ -59,27 +59,27 @@ class MixedFitResult:
 
     model_name: str
     formula: str
-    params: Dict[str, float]
-    std_errors: Dict[str, float]
+    params: dict[str, float]
+    std_errors: dict[str, float]
     n_obs: int
     n_params: int
     df_resid: int
     df_model: int
-    log_likelihood: Optional[float]
-    aic: Optional[float]
-    bic: Optional[float]
-    r_squared: Optional[float]
-    predictor_vars: List[str]
+    log_likelihood: float | None
+    aic: float | None
+    bic: float | None
+    r_squared: float | None
+    predictor_vars: list[str]
     response_var: str
-    random_effects: List[str] = field(default_factory=list)
-    variance_components: Dict[str, float] = field(default_factory=dict)
-    groups: List[str] = field(default_factory=list)
-    units: Dict[str, str] = field(default_factory=dict)
+    random_effects: list[str] = field(default_factory=list)
+    variance_components: dict[str, float] = field(default_factory=dict)
+    groups: list[str] = field(default_factory=list)
+    units: dict[str, str] = field(default_factory=dict)
     _fitted_model: Any = field(default=None, repr=False)
-    _data: Optional[pd.DataFrame] = field(default=None, repr=False)
+    _data: pd.DataFrame | None = field(default=None, repr=False)
 
     def predict(
-        self, data: pd.DataFrame, output_unit: Optional[str] = None
+        self, data: pd.DataFrame, output_unit: str | None = None
     ) -> np.ndarray:
         """Predict response variable for new data.
 
@@ -133,11 +133,11 @@ class MixedEffectsModel:
     def __init__(
         self,
         formula: str,
-        random_effects: List[str],
+        random_effects: list[str],
         data: pd.DataFrame,
-        family: Optional[Any] = None,
-        re_formula: Optional[str] = None,
-        vc_formula: Optional[str] = None,
+        family: Any | None = None,
+        re_formula: str | None = None,
+        vc_formula: str | None = None,
     ):
         """Initialize mixed effects model.
 
@@ -156,12 +156,12 @@ class MixedEffectsModel:
         self.re_formula = re_formula
         self.vc_formula = vc_formula
 
-        self.model: Optional[MixedLM] = None
-        self.result: Optional[MixedFitResult] = None
+        self.model: MixedLM | None = None
+        self.result: MixedFitResult | None = None
 
     def fit(
         self,
-        start_params: Optional[np.ndarray] = None,
+        start_params: np.ndarray | None = None,
         **kwargs,
     ) -> MixedFitResult:
         """Fit the mixed effects model.
@@ -292,7 +292,7 @@ class MixedEffectsModel:
         return result_obj
 
     def predict(
-        self, data: pd.DataFrame, output_unit: Optional[str] = None
+        self, data: pd.DataFrame, output_unit: str | None = None
     ) -> np.ndarray:
         """Predict response variable for new data.
 
@@ -397,7 +397,7 @@ class RandomInterceptModel:
         self.formula = formula
         self.group_var = group_var
         self.data = data.copy()
-        self.model: Optional[MixedEffectsModel] = None
+        self.model: MixedEffectsModel | None = None
 
     def fit(self, **kwargs) -> MixedFitResult:
         """Fit the random intercept model.
@@ -418,7 +418,7 @@ class RandomInterceptModel:
         return mixed_model.fit(**kwargs)
 
     def predict(
-        self, data: pd.DataFrame, output_unit: Optional[str] = None
+        self, data: pd.DataFrame, output_unit: str | None = None
     ) -> np.ndarray:
         """Predict response variable for new data.
 

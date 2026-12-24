@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 
@@ -31,8 +30,8 @@ class Stand:
     """
 
     trees: list[Tree] = field(default_factory=list)
-    plot_area: Optional[float] = None  # ha
-    name: Optional[str] = None
+    plot_area: float | None = None  # ha
+    name: str | None = None
 
     # ------------------------------------------------------------------
     # Basic queries
@@ -70,13 +69,13 @@ class Stand:
         return len(self.trees) / self.plot_area  # type: ignore[operator]
 
     @property
-    def mean_dbh(self) -> Optional[float]:
+    def mean_dbh(self) -> float | None:
         """Arithmetic mean DBH of all trees with a measured diameter (cm)."""
         vals = [t.dbh for t in self.trees if t.dbh is not None]
         return float(np.mean(vals)) if vals else None
 
     @property
-    def qmd(self) -> Optional[float]:
+    def qmd(self) -> float | None:
         """Quadratic mean diameter (cm).
 
         QMD = sqrt( Σ DBH² / N )
@@ -87,7 +86,7 @@ class Stand:
         return float(math.sqrt(np.mean(np.square(vals))))
 
     @property
-    def mean_height(self) -> Optional[float]:
+    def mean_height(self) -> float | None:
         """Arithmetic mean height of all trees with a measured height (m)."""
         vals = [t.height for t in self.trees if t.height is not None]
         return float(np.mean(vals)) if vals else None
@@ -113,12 +112,12 @@ class Stand:
     # --- Convenience aliases (match README / common forestry shorthand) ---
 
     @property
-    def plot_area_ha(self) -> Optional[float]:
+    def plot_area_ha(self) -> float | None:
         """Alias for ``plot_area`` (hectares)."""
         return self.plot_area
 
     @plot_area_ha.setter
-    def plot_area_ha(self, value: Optional[float]) -> None:
+    def plot_area_ha(self, value: float | None) -> None:
         self.plot_area = value
 
     @property
@@ -160,7 +159,7 @@ class Stand:
     # Stand Density Index  (Reineke 1933)
     # ------------------------------------------------------------------
 
-    def reineke_sdi(self, reference_dbh: float = 25.0) -> Optional[float]:
+    def reineke_sdi(self, reference_dbh: float = 25.0) -> float | None:
         """Stand Density Index after Reineke (1933).
 
         SDI = N × (QMD / reference_dbh)^1.605
@@ -191,10 +190,10 @@ class Stand:
         df,
         dbh_col: str = "dbh",
         height_col: str = "height",
-        species_col: Optional[str] = "species",
-        plot_area: Optional[float] = None,
+        species_col: str | None = "species",
+        plot_area: float | None = None,
         **kwargs,
-    ) -> "Stand":
+    ) -> Stand:
         """Construct a Stand from a pandas DataFrame.
 
         Parameters

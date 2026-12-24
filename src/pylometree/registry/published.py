@@ -25,7 +25,7 @@ from pylometree.models.hd import (
     power_law,
 )
 from pylometree.models.volume import (
-    height_from_age_cr,
+    height_from_age_pretzsch2025,
     volume_form_factor,
     volume_power_law,
 )
@@ -53,7 +53,9 @@ registry.register(
         ),
         pub_year=2014,
         units={"agb": "kg", "dsob": "cm", "hst": "m", "rho": "g/cm3"},
-        notes="n=4004 trees, 58 sites, pantropical.  Valid DBH 5-212 cm.",
+        d_min=5.0,
+        d_max=212.0,
+        notes="n=4004 trees, 58 sites, pantropical.",
     )
 )
 
@@ -65,13 +67,13 @@ registry.register(
     ModelEntry(
         model_id="jucker2017_crown_agb",
         model_type="crown_agb",
-        equation_form="AGB = 0.016 · H^0.940 · CA^0.932",
+        equation_form="AGB = a · (H · CD)^b · exp(0.204²/2), CD = 2·sqrt(CA/π)",
         response="agb",
         covariates=["hst", "crown_area"],
-        parameters={"a": 0.016, "b": 0.940, "c": 0.932},
+        parameters={"a": 0.016, "b": 2.013},
         fn=lambda hst, crown_area, **_: jucker2017_agb(hst, crown_area),
         species=[],
-        region=["pantropical"],
+        region=[],
         reference=(
             "Jucker T, Caspersen J, Chave J, et al. (2017) Allometric "
             "equations for integrating remote sensing imagery into forest "
@@ -80,7 +82,10 @@ registry.register(
         ),
         pub_year=2017,
         units={"agb": "kg", "hst": "m", "crown_area": "m2"},
-        notes="Pantropical crown-based; requires only H and crown area.",
+        notes=(
+            "Global crown-based (Eq. 7), angiosperm coefficients; requires only H "
+            "and crown area. Gymnosperms: jucker2017_agb(..., gymnosperm=True)."
+        ),
     )
 )
 
@@ -158,38 +163,38 @@ registry.register(
 )
 
 # ---------------------------------------------------------------------------
-# Height-age (Chapman-Richards) – Pretzsch et al. 2025 European species
+# Height-age with site index and stand density – Pretzsch et al. 2025
 # ---------------------------------------------------------------------------
 
-from pylometree.models.volume import CR_SPECIES_PARAMS
+from pylometree.models.volume import PRETZSCH2025_PARAMS
 
 
-def _make_height_age_fn(pars: dict[str, float]):
+def _make_height_age_fn(species: str):
     """Factory to avoid closure-capture issues in the loop below."""
-    return lambda age, **_: height_from_age_cr(age, **pars)
+    return lambda age, si, sdi: height_from_age_pretzsch2025(age, species, si, sdi)
 
 
-for _sp, _pars in CR_SPECIES_PARAMS.items():
+for _sp, _pars in PRETZSCH2025_PARAMS.items():
     _sp_safe = _sp.lower().replace(" ", "_")
     registry.register(
         ModelEntry(
             model_id=f"pretzsch2025_{_sp_safe}_height_age",
             model_type="height_age",
-            equation_form="H = hmax·(1 - exp(-k·t))^c",
+            equation_form="H = (a·ln(SI) + b·ln(SDI))·(1 - exp(c·t))^d",
             response="hst",
-            covariates=["age"],
+            covariates=["age", "si", "sdi"],
             parameters=_pars,
-            fn=_make_height_age_fn(_pars),
+            fn=_make_height_age_fn(_sp),
             species=[_sp],
             region=["temperate_europe"],
             reference=(
-                "Pretzsch H et al. (2025) Estimating tree age from height "
-                "using the extended Chapman-Richards function.  Trees. "
+                "Pretzsch H, Toraño Caicoya A, del Río M (2025) Estimating tree age "
+                "depending on tree height. Trees 39:113. "
                 "doi:10.1007/s00468-025-02692-0"
             ),
             pub_year=2025,
-            units={"hst": "m", "age": "years"},
-            notes="Medium site index; ignores stand-density interaction.",
+            units={"hst": "m", "age": "years", "si": "m at age 100", "sdi": "trees/ha"},
+            notes="Table 3 as printed (c rounded); pre-dominant and dominant trees.",
         )
     )
 
@@ -206,9 +211,9 @@ for _sp, _pars in CR_SPECIES_PARAMS.items():
 #   * biomass in kg, D in cm, H in m
 #
 # `eqNNN` in each model_id is the equation number in Appendix A, so every entry
-# can be checked against the source. `notes` carries the sample size, r2, the
-# fitted DBH range and the country, because the DBH range is what decides
-# whether an equation may be applied to a given stand.
+# can be checked against the source. `d_min`/`d_max` carry the fitted DBH range (None where
+# the source does not report one) because it decides whether an equation may be
+# applied to a given stand; `notes` carries the sample size, r2 and the country.
 #
 # Species with NO qualifying equation in the monograph -- Quercus robur,
 # Quercus petraea, Abies alba and Larix decidua -- are deliberately absent
@@ -230,32 +235,32 @@ def _m4(a: float, b: float, c: float):
 
 
 _ZIANIS_AGB = [
-    # (eq_no, species, a, b, c or None, notes)
-    (88, "Fagus sylvatica", 0.453, 2.139, None,
-     "n=20, r2=0.974, D 5.7-62.1 cm, Czech Republic. Widest fitted DBH range "
+    # (eq_no, species, a, b, c or None, d_min, d_max, notes); None = not reported
+    (88, "Fagus sylvatica", 0.453, 2.139, None, 5.7, 62.1,
+     "n=20, r2=0.974, Czech Republic. Widest fitted DBH range "
      "of the beech entries."),
-    (91, "Fagus sylvatica", 0.0798, 2.601, None,
-     "n=38, r2=0.988, DBH range not reported, Netherlands."),
-    (92, "Fagus sylvatica", 0.1315, 2.4321, None,
-     "n=7, r2=0.98, D 4-34.5 cm, Spain. Small sample."),
-    (90, "Fagus sylvatica", 0.0306, 2.347, 0.590,
-     "n=38, r2=0.991, DBH range not reported, Netherlands. Highest r2 of the "
+    (91, "Fagus sylvatica", 0.0798, 2.601, None, None, None,
+     "n=38, r2=0.988, Netherlands."),
+    (92, "Fagus sylvatica", 0.1315, 2.4321, None, 4.0, 34.5,
+     "n=7, r2=0.98, Spain. Small sample."),
+    (90, "Fagus sylvatica", 0.0306, 2.347, 0.590, None, None,
+     "n=38, r2=0.991, Netherlands. Highest r2 of the "
      "beech entries and uses height as well as diameter."),
-    (141, "Picea abies", 0.57669, 1.964, None,
-     "n=17, r2=0.967, D 11-47 cm, Czech Republic."),
-    (151, "Picea abies", 0.2465, 2.12, -0.167, 
-     "n=16, r2=0.981, D 2.7-27.9 cm, Iceland. Fitted on small trees at a "
+    (141, "Picea abies", 0.57669, 1.964, None, 11.0, 47.0,
+     "n=17, r2=0.967, Czech Republic."),
+    (151, "Picea abies", 0.2465, 2.12, -0.167, 2.7, 27.9,
+     "n=16, r2=0.981, Iceland. Fitted on small trees at a "
      "marginal site; the negative height exponent is unusual."),
-    (334, "Pinus sylvestris", 0.1182, 2.3281, None,
-     "r2=0.98, D 2-16 cm, Czech Republic. Sapling/pole stage only -- do not "
+    (334, "Pinus sylvestris", 0.1182, 2.3281, None, 2.0, 16.0,
+     "r2=0.98, Czech Republic. Sapling/pole stage only -- do not "
      "apply to mature stands."),
-    (328, "Pinus sylvestris", 0.1599, 2.2060, None,
-     "r2=0.94, D 2-6 cm, Czech Republic. Saplings only."),
-    (526, "Pseudotsuga menziesii", 0.111, 2.397, None,
-     "D from 5 cm, upper bound not reported, Netherlands."),
+    (328, "Pinus sylvestris", 0.1599, 2.2060, None, 2.0, 6.0,
+     "r2=0.94, Czech Republic. Saplings only."),
+    (526, "Pseudotsuga menziesii", 0.111, 2.397, None, 5.0, None,
+     "Netherlands."),
 ]
 
-for _no, _sp, _a, _b, _c, _note in _ZIANIS_AGB:
+for _no, _sp, _a, _b, _c, _dmin, _dmax, _note in _ZIANIS_AGB:
     _slug = _sp.lower().replace(" ", "_")
     registry.register(
         ModelEntry(
@@ -272,6 +277,8 @@ for _no, _sp, _a, _b, _c, _note in _ZIANIS_AGB:
             pub_year=2005,
             units={"agb": "kg", "dsob": "cm"} if _c is None
             else {"agb": "kg", "dsob": "cm", "hst": "m"},
+            d_min=_dmin,
+            d_max=_dmax,
             notes=f"Appendix A eq. {_no}. Total aboveground biomass (AB). {_note}",
         )
     )
@@ -338,9 +345,11 @@ for _sp, _lnb0, _beta, _cf, _n, _r2, _dmin, _dmax in _FORRESTER_AGB:
             reference=_FORRESTER_REF,
             pub_year=2017,
             units={"agb": "kg", "dsob": "cm"},
+            d_min=_dmin,
+            d_max=_dmax,
             notes=(
-                f"Table A.5, diameter-only form (eq. 3). n={_n}, R2={_r2}, "
-                f"fitted D {_dmin}-{_dmax} cm. Generalized across Europe rather "
+                f"Table A.5, diameter-only form (eq. 3). n={_n}, R2={_r2}. "
+                f"Generalized across Europe rather "
                 f"than a single country. CF={_cf:.6f} folded into a."
             ),
         )
@@ -417,19 +426,14 @@ for _slug, _row in zip(_FORRESTER_LA_SLUGS, _FORRESTER_LA, strict=True):
             equation_form="LA = exp(ln_b0) * CF * D^beta",
             response="leaf_area",
             covariates=["dsob"],
-            # d_min/d_max are the source's own fitted diameter range, carried
-            # as parameters rather than prose so a caller can test for
-            # extrapolation. It matters here: Prunus avium was fitted over
-            # d 1-10 cm and Betula pendula over 1-14 cm, so a mature tree is
-            # well outside both, and a power law does not degrade gently.
-            parameters={
-                "a": _a,
-                "b": _beta,
-                "ln_b0": _lnb0,
-                "cf": _cf,
-                "d_min": _dmin,
-                "d_max": _dmax,
-            },
+            # d_min/d_max are the source's own fitted diameter range, so a
+            # caller can test for extrapolation (`in_range`). It matters here:
+            # Prunus avium was fitted over d 1-10 cm and Betula pendula over
+            # 1-14 cm, so a mature tree is well outside both, and a power law
+            # does not degrade gently.
+            parameters={"a": _a, "b": _beta, "ln_b0": _lnb0, "cf": _cf},
+            d_min=_dmin,
+            d_max=_dmax,
             fn=_m1(_a, _beta),
             species=list(_sps),
             region=["europe"],
@@ -438,7 +442,7 @@ for _slug, _row in zip(_FORRESTER_LA_SLUGS, _FORRESTER_LA, strict=True):
             units={"leaf_area": "m2", "dsob": "cm"},
             notes=(
                 f"Table A.5, diameter-only form (eq. 3). {_scope} "
-                f"n={_n}, R2={_r2}, fitted D {_dmin}-{_dmax} cm. ONE-SIDED "
+                f"n={_n}, R2={_r2}. ONE-SIDED "
                 f"(projected) leaf area. CF={_cf:.6f} folded into a."
             ),
         )

@@ -30,7 +30,7 @@ flowchart LR
 |---|---|
 | `pylometree.models.hd` | 12 H–D equation forms (Chapman-Richards, Gompertz, Weibull, …) |
 | `pylometree.models.biomass` | Power-law M1–M4, Chave 2014 pantropical, Musa NSUR |
-| `pylometree.models.crown` | Crown-area/height → AGB (Jucker 2017, Htoo 2025) |
+| `pylometree.models.crown` | Crown-area/height → AGB (Jucker 2017, power law), crown-based DBH |
 | `pylometree.models.volume` | Form-factor and power-law stem volume |
 | `pylometree.fitting` | `scipy` curve-fit wrapper, bootstrap CIs, AIC-based model selection |
 | `pylometree.metrics` | R², RMSE, MAE, bias, AIC, AICc, **MSA**, **SSPB** |
@@ -42,7 +42,7 @@ flowchart LR
 ## Installation
 
 ```bash
-pip install pylometree                 # NumPy, SciPy, pandas
+pip install pylometree                 # NumPy, SciPy, pandas, pint
 pip install "pylometree[ml]"           # + scikit-learn, CatBoost
 pip install "pylometree[dev]"          # + pytest, pytest-cov
 ```
@@ -107,6 +107,9 @@ Registering your own equation, loading a plot from CSV, and the yield-table work
 | `laskar2020_musa_agb` | `agb` | Laskar et al. (2020) JEM |
 | `laskar2020_musa_hd_exponential` | `hd` | Laskar et al. (2020) |
 | `chapman_richards_generic_hd` | `hd` | Richards (1959) |
+| `forrester2017_*_agb` | `agb` | Forrester et al. (2017) FEM |
+| `forrester2017_*_la` | `leaf_area` | Forrester et al. (2017) FEM |
+| `zianis2005_eq*_agb` | `agb` | Zianis et al. (2005) Silva Fennica |
 | `pretzsch2025_*_height_age` | `height_age` | Pretzsch et al. (2025) Trees |
 
 ## Design notes
